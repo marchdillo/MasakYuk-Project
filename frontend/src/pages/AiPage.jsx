@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Sparkles, 
   Plus, 
@@ -7,18 +7,60 @@ import {
   Clock, 
   Users, 
   Flame, 
-  Check, 
   AlertCircle, 
   RotateCcw, 
-  BookOpen, 
-  Bookmark,
-  Share2,
-  UtensilsCrossed,
-  Sliders,
   Heart
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { generateSmartAiRecipe } from '../data/aiMock';
+import { getAiRecommendations, getAiHistory, createRecipe } from '../services/api';
+
+const AI_RECIPE_IMAGE = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1000&q=80';
+
+function parseServings(servingsText) {
+  const numbers = String(servingsText || '').match(/\d+/g);
+  if (!numbers || numbers.length === 0) return 2;
+  return Number(numbers[0]) || 2;
+}
+
+function parseMinutes(timeText) {
+  const match = String(timeText || '').match(/\d+/);
+  return match ? Number(match[0]) : 5;
+}
+
+export function adaptAiRecipe(item, idx, prefs = {}) {
+  const servingsNumber = parseServings(item.porsi || prefs.servings);
+  const bahan = (item.bahanUtama || []).concat(item.bahanTambahan || []);
+  const langkah = item.langkah || [];
+
+  return {
+    id: item.id ? `ai-${item.id}` : `ai-${idx}-${Date.now()}`,
+    slug: `kreasi-ai-${idx}-${Date.now()}`,
+    title: item.nama || item.title || 'Kreasi MasakYuk AI',
+    subtitle: item.cocokUntuk || 'Racikan MasakYuk AI dari bahan di kulkasmu',
+    category: 'Kreasi AI',
+    cookTime: item.waktu || prefs.maxTime || '20 menit',
+    totalMinutes: parseMinutes(item.waktu || prefs.maxTime),
+    servings: servingsNumber,
+    difficulty: item.kesulitan || prefs.difficulty || 'Mudah',
+    calories: item.kalori || '300 kkal',
+    rating: 5.0,
+    reviewsCount: 1,
+    image: item.image || AI_RECIPE_IMAGE,
+    description: item.deskripsi || item.description || '',
+    ingredients: bahan.map((name) => (
+      typeof name === 'string'
+        ? { name, amount: 1, unit: 'secukupnya' }
+        : { name: name.name, amount: name.amount || 1, unit: name.unit || 'secukupnya', note: name.note || '' }
+    )),
+    steps: langkah.map((stepText, stIdx) => ({
+      step: stIdx + 1,
+      title: typeof stepText === 'string' ? `Langkah ${stIdx + 1}` : (stepText.title || `Langkah ${stIdx + 1}`),
+      instruction: typeof stepText === 'string' ? stepText : stepText.instruction,
+      timeMinutes: typeof stepText === 'string' ? 5 : (stepText.timeMinutes || 5),
+    })),
+    chefTips: item.tipsChef || item.chefTips || '',
+  };
+}
 
 const POPULAR_INGREDIENTS = [
   'Telur Ayam', 'Tahu Putih', 'Tempe', 'Daging Ayam', 'Bawang Merah', 
@@ -29,8 +71,7 @@ const POPULAR_INGREDIENTS = [
 export default function AiPage({ 
   onSelectRecipe, 
   onSaveCustomRecipe,
-  onShowToast,
-  onNavigate
+  onShowToast
 }) {
   const [ingredients, setIngredients] = useState(['Telur Ayam', 'Bawang Merah', 'Cabai Rawit']);
   const [customInput, setCustomInput] = useState('');
@@ -46,6 +87,17 @@ export default function AiPage({
   const [generatedRecipes, setGeneratedRecipes] = useState(null);
   const [errorNotice, setErrorNotice] = useState(null);
   const [savedAiRecipes, setSavedAiRecipes] = useState({});
+  const [history, setHistory] = useState([]);
+
+  const loadHistory = () => {
+    getAiHistory(5).then((data) => {
+      if (Array.isArray(data)) setHistory(data);
+    });
+  };
+
+  useEffect(() => {
+    loadHistory();
+  }, []);
 
   const addIngredient = (item) => {
     const trimmed = item.trim();
@@ -69,74 +121,71 @@ export default function AiPage({
     setIsLoading(true);
     setErrorNotice(null);
     setGeneratedRecipes(null);
+    setSavedAiRecipes({});
 
     const ingredientsString = ingredients.join(', ');
 
     try {
-      // 1. Try real backend endpoint first
-      const response = await fetch('/api/recommend', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ingredients: ingredientsString,
-          servings,
-          difficulty,
-          maxTime,
-          dietary
-        })
-      });
-
-      const data = await response.json();
-
-      if (response.ok && data.recipes && Array.isArray(data.recipes) && data.recipes.length > 0) {
-        setGeneratedRecipes(data.recipes);
-        try { confetti({ particleCount: 60, spread: 60 }); } catch (e) {}
-      } else {
-        // If API key is not configured or network error, fallback to smart built-in AI generator
-        console.warn('Backend API note: Fallback to built-in smart AI generator', data.error);
-        const fallbackResult = generateSmartAiRecipe(ingredientsString, {
-          servings,
-          difficulty,
-          maxTime,
-          dietary
-        });
-        setGeneratedRecipes(fallbackResult);
-        try { confetti({ particleCount: 50, spread: 60 }); } catch (e) {}
-      }
-    } catch (err) {
-      console.warn('Network / fetch issue, using smart fallback AI:', err);
-      // Fallback
-      const fallbackResult = generateSmartAiRecipe(ingredientsString, {
+      const res = await getAiRecommendations({
+        ingredients: ingredientsString,
         servings,
         difficulty,
         maxTime,
         dietary
       });
-      setGeneratedRecipes(fallbackResult);
-      try { confetti({ particleCount: 50, spread: 60 }); } catch (e) {}
+
+      if (res && (res.offTopic || res.invalid)) {
+        setGeneratedRecipes(null);
+        setErrorNotice(
+          res.message ||
+            'Maaf, MasakYuk AI hanya bisa membantu resep dari bahan makanan atau minuman.'
+        );
+        return;
+      }
+
+      if (res && res.recipes && res.recipes.length > 0) {
+        setGeneratedRecipes(res.recipes);
+        loadHistory();
+        try { confetti({ particleCount: 60, spread: 60 }); } catch (e) {}
+      } else {
+        setErrorNotice('Gagal mendapatkan resep. Silakan coba kembali.');
+      }
+    } catch (err) {
+      console.warn('AI error:', err);
+      setErrorNotice('Terjadi kendala saat meracik resep. Silakan coba lagi.');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleSaveRecipe = (recipe, index) => {
+  const handleSaveRecipe = async (recipe, index) => {
+    if (savedAiRecipes[index]) return;
+
+    const adapted = adaptAiRecipe(recipe, index, { servings, difficulty, maxTime });
+    const displayName = recipe.nama || recipe.title;
+
     setSavedAiRecipes(prev => ({
       ...prev,
       [index]: true
     }));
-    if (onSaveCustomRecipe) {
-      onSaveCustomRecipe({
-        ...recipe,
-        id: `ai-saved-${Date.now()}-${index}`,
-        category: 'Kreasi AI',
-        image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1000&q=80',
-        rating: 5.0,
-        reviewsCount: 1,
-        title: recipe.nama || recipe.title
-      });
-    }
-    if (onShowToast) {
-      onShowToast(`Resep "${recipe.nama || recipe.title}" disimpan ke favorit!`);
+
+    try {
+      const created = await createRecipe(adapted);
+      const saved = created?.data || { ...adapted, id: `ai-saved-${Date.now()}-${index}` };
+      if (onSaveCustomRecipe) {
+        onSaveCustomRecipe(saved);
+      }
+      if (onShowToast) {
+        onShowToast(`Resep "${displayName}" tersimpan di katalog & favorit!`);
+      }
+    } catch (err) {
+      console.warn('Gagal menyimpan resep AI ke backend:', err.message);
+      if (onSaveCustomRecipe) {
+        onSaveCustomRecipe({ ...adapted, id: `ai-saved-${Date.now()}-${index}` });
+      }
+      if (onShowToast) {
+        onShowToast(`Resep "${displayName}" disimpan ke favorit (offline).`);
+      }
     }
   };
 
@@ -145,7 +194,7 @@ export default function AiPage({
       
       {/* Header Banner */}
       <div className="text-center max-w-2xl mx-auto space-y-3">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EBF4EC] text-[#264436] text-xs font-bold border border-[#CDDCCD]">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EBF4EC] text-[#264436] text-xs font-bold border border-[#CDDCCD]">
           <Sparkles className="w-3.5 h-3.5 text-[#4A7C59]" />
           <span>Didukung Google Gemini 3.8 Flash</span>
         </div>
@@ -375,7 +424,7 @@ export default function AiPage({
                 Hasil Racikan AI
               </span>
               <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#1E352A]">
-                3 Rekomendasi Menu Spesial Untukmu
+                {generatedRecipes.length} Rekomendasi Menu Spesial Untukmu
               </h2>
             </div>
 
@@ -488,35 +537,7 @@ export default function AiPage({
                       {isSaved ? '✓ Tersimpan di Favorit' : '+ Simpan Resep'}
                     </button>
                     <button
-                      onClick={() => {
-                        // Open as detailed view
-                        const adaptedRecipe = {
-                          id: `ai-${idx}`,
-                          title: item.nama || item.title,
-                          category: 'Kreasi AI',
-                          cookTime: item.waktu || '20 menit',
-                          servings: 2,
-                          difficulty: item.kesulitan || 'Mudah',
-                          calories: item.kalori || '300 kkal',
-                          rating: 5.0,
-                          reviewsCount: 1,
-                          image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1000&q=80',
-                          description: item.deskripsi,
-                          ingredients: (item.bahanUtama || []).concat(item.bahanTambahan || []).map(name => ({
-                            name: typeof name === 'string' ? name : name.name,
-                            amount: 1,
-                            unit: 'secukupnya'
-                          })),
-                          steps: (item.langkah || []).map((stepText, stIdx) => ({
-                            step: stIdx + 1,
-                            title: `Langkah ${stIdx + 1}`,
-                            instruction: typeof stepText === 'string' ? stepText : stepText.instruction,
-                            timeMinutes: 5
-                          })),
-                          chefTips: item.tipsChef
-                        };
-                        onSelectRecipe(adaptedRecipe);
-                      }}
+                      onClick={() => onSelectRecipe(adaptAiRecipe(item, idx, { servings, difficulty }))}
                       className="px-4 py-2 rounded-full bg-[#264436] text-white text-xs font-bold hover:bg-[#1E352A]"
                     >
                       Lihat Langkah Penuh
@@ -525,6 +546,42 @@ export default function AiPage({
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {history.length > 0 && (
+        <div className="space-y-4 pt-2">
+          <div>
+            <span className="text-xs font-bold tracking-widest uppercase text-[#4A7C59]">
+              Tersimpan di Server
+            </span>
+            <h2 className="font-serif text-2xl font-bold text-[#1E352A]">
+              Riwayat Rekomendasi AI
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {history.map((entry) => (
+              <div key={entry.id} className="bg-[#FAF8F2] rounded-2xl p-4 border border-[#DDE7DC] space-y-2">
+                <p className="text-xs text-[#6C8C6C]">
+                  {new Date(entry.createdAt).toLocaleString('id-ID')} · {entry.source === 'gemini-live' ? 'Gemini' : 'Cadangan lokal'}
+                </p>
+                <p className="text-sm font-semibold text-[#1E352A] line-clamp-2">
+                  Bahan: {entry.ingredients}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {(entry.recipes || []).map((r, rIdx) => (
+                    <button
+                      key={rIdx}
+                      onClick={() => onSelectRecipe(adaptAiRecipe(r, rIdx, { servings: entry.servings, difficulty: entry.difficulty }))}
+                      className="px-2.5 py-1 rounded-full bg-[#EBF4EC] text-[#264436] text-[11px] font-bold hover:bg-[#CDDCCD]"
+                    >
+                      {r.nama || r.title}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}

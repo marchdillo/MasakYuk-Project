@@ -12,11 +12,9 @@ import {
   Play, 
   Pause, 
   RotateCcw, 
-  Sparkles, 
   Info,
   Timer as TimerIcon,
-  CheckCircle2,
-  BookmarkCheck
+  CheckCircle2
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -25,13 +23,10 @@ export default function RecipeDetailPage({
   onBack, 
   isBookmarked = false, 
   onToggleBookmark,
-  onNavigate,
   onShowToast
 }) {
-  if (!recipe) return null;
-
   // Dynamic portion calculator state
-  const baseServings = recipe.servings || 2;
+  const baseServings = recipe?.servings || 2;
   const [currentServings, setCurrentServings] = useState(baseServings);
   const portionMultiplier = currentServings / baseServings;
 
@@ -64,6 +59,16 @@ export default function RecipeDetailPage({
     }
     return () => clearInterval(interval);
   }, [timerActive, timerSeconds]);
+
+  // Reset interactive state when recipe changes
+  React.useEffect(() => {
+    setCheckedIngredients({});
+    setCompletedSteps({});
+    setCurrentServings(recipe?.servings || 2);
+    setTimerInitial(300);
+    setTimerSeconds(300);
+    setTimerActive(false);
+  }, [recipe?.id]);
 
   const toggleIngredient = (idx) => {
     setCheckedIngredients(prev => ({
@@ -111,6 +116,8 @@ export default function RecipeDetailPage({
     setTimerActive(true);
     if (onShowToast) onShowToast(`Timer diset untuk ${minutes} menit`);
   };
+
+  if (!recipe) return null;
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
@@ -357,7 +364,7 @@ export default function RecipeDetailPage({
                     className={`rounded-2xl p-4 sm:p-5 border transition-all ${
                       isStepCompleted 
                         ? 'bg-[#EBF4EC]/60 border-[#CDDCCD]' 
-                        : 'bg-white border-[#E5EDE5] hover:border-[#CDDCCD] shadow-xs'
+                        : 'bg-white border-[#E5EDE5] hover:border-[#CDDCCD] shadow-sm'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3 mb-2">

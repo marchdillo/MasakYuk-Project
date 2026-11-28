@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Search, 
   Filter, 
@@ -6,13 +6,12 @@ import {
   X, 
   UtensilsCrossed, 
   Sparkles, 
-  Clock, 
-  Flame, 
   ArrowUpDown,
   RotateCcw
 } from 'lucide-react';
 import RecipeCard from '../components/RecipeCard';
-import { RECIPES_DATA, CATEGORIES_DATA } from '../data/recipes';
+import { CATEGORIES_DATA } from '../data/recipes';
+import { getRecipes } from '../services/api';
 
 export default function RecipesPage({ 
   onSelectRecipe, 
@@ -21,6 +20,7 @@ export default function RecipesPage({
   onNavigate,
   initialCategory = 'all'
 }) {
+  const [recipes, setRecipes] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [selectedDifficulty, setSelectedDifficulty] = useState('all');
@@ -28,9 +28,23 @@ export default function RecipesPage({
   const [sortBy, setSortBy] = useState('popular');
   const [showFiltersMobile, setShowFiltersMobile] = useState(false);
 
+  useEffect(() => {
+    setSelectedCategory(initialCategory);
+  }, [initialCategory]);
+
+  useEffect(() => {
+    let isMounted = true;
+    getRecipes().then((data) => {
+      if (isMounted && Array.isArray(data)) {
+        setRecipes(data);
+      }
+    });
+    return () => { isMounted = false; };
+  }, []);
+
   // Filter and sort logic
   const filteredRecipes = useMemo(() => {
-    return RECIPES_DATA.filter((recipe) => {
+    return recipes.filter((recipe) => {
       // Category filter
       if (selectedCategory !== 'all' && recipe.category !== selectedCategory) {
         return false;
@@ -68,7 +82,7 @@ export default function RecipesPage({
       if (sortBy === 'calories') return parseInt(a.calories) - parseInt(b.calories);
       return b.reviewsCount - a.reviewsCount; // popular default
     });
-  }, [selectedCategory, selectedDifficulty, selectedTime, searchQuery, sortBy]);
+  }, [recipes, selectedCategory, selectedDifficulty, selectedTime, searchQuery, sortBy]);
 
   const resetAllFilters = () => {
     setSearchQuery('');

@@ -2,13 +2,11 @@ import React, { useState } from 'react';
 import { 
   ChefHat, 
   Sparkles, 
-  Bookmark, 
   Menu, 
   X, 
   UtensilsCrossed, 
   BookOpen, 
   Home, 
-  Compass, 
   Search,
   Heart
 } from 'lucide-react';

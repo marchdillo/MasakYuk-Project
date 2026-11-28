@@ -1,25 +1,42 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
-  BookOpen, 
   Clock, 
-  User, 
   ArrowRight, 
   X, 
   CheckCircle2, 
-  Search,
-  Sparkles,
-  Share2
+  Search, 
+  Share2 
 } from 'lucide-react';
 import { ARTICLES_DATA } from '../data/articles';
+import { getArticles } from '../services/api';
 
-export default function ArticlesPage({ onNavigate, onShowToast }) {
+export default function ArticlesPage({ initialArticleId, onShowToast }) {
+  const [articles, setArticles] = useState(ARTICLES_DATA);
   const [selectedCategory, setSelectedCategory] = useState('Semua');
   const [activeArticle, setActiveArticle] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
 
+  useEffect(() => {
+    let isMounted = true;
+    getArticles().then((data) => {
+      if (isMounted && data && data.length > 0) {
+        setArticles(data);
+      }
+    });
+    return () => { isMounted = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!initialArticleId) return;
+    const found = articles.find(
+      (a) => a.id === initialArticleId || a.slug === initialArticleId
+    );
+    if (found) setActiveArticle(found);
+  }, [initialArticleId, articles]);
+
   const categories = ['Semua', 'Penyimpanan Bahan', 'Tips Memasak', 'Info Kuliner'];
 
-  const filteredArticles = ARTICLES_DATA.filter((art) => {
+  const filteredArticles = articles.filter((art) => {
     const matchCat = selectedCategory === 'Semua' || art.category === selectedCategory;
     const matchSearch = searchQuery.trim() === '' || 
       art.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -144,7 +161,7 @@ export default function ArticlesPage({ onNavigate, onShowToast }) {
 
       {/* ARTICLE READER MODAL */}
       {activeArticle && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-fadeIn">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-fadeIn" onClick={() => setActiveArticle(null)}>
           <div 
             onClick={(e) => e.stopPropagation()}
             className="bg-[#FAF8F2] rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-[#CDDCCD] shadow-float p-6 sm:p-8 space-y-6 animate-scaleIn"
@@ -195,7 +212,7 @@ export default function ArticlesPage({ onNavigate, onShowToast }) {
               </div>
 
               <div className="prose prose-sm max-w-none text-[#425842] leading-relaxed space-y-4 font-normal">
-                {activeArticle.content.split('\n\n').map((paragraph, pIdx) => {
+                {(activeArticle.content || '').split('\n\n').map((paragraph, pIdx) => {
                   if (paragraph.startsWith('### ')) {
                     return (
                       <h3 key={pIdx} className="font-serif text-lg font-bold text-[#1E352A] pt-2">

@@ -1,28 +1,20 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Sparkles, 
   ArrowRight, 
-  Search, 
-  ChefHat, 
   Utensils, 
-  Clock, 
   CheckCircle2, 
-  Flame, 
-  Heart, 
-  Compass, 
-  BookOpen, 
   SlidersHorizontal,
-  ChevronRight,
-  ShieldCheck,
-  Zap,
-  Leaf
+  ChevronRight
 } from 'lucide-react';
 import RecipeCard from '../components/RecipeCard';
 import SearchBar from '../components/SearchBar';
-import { RECIPES_DATA, CATEGORIES_DATA } from '../data/recipes';
+import { CATEGORIES_DATA } from '../data/recipes';
 import { ARTICLES_DATA } from '../data/articles';
+import { getArticles, getRecipeStats } from '../services/api';
 
 export default function HomePage({ 
+  recipes = [],
   onNavigate, 
   onSelectRecipe, 
   bookmarks = [], 
@@ -30,17 +22,37 @@ export default function HomePage({
 }) {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [articles, setArticles] = useState(ARTICLES_DATA);
+  const [stats, setStats] = useState({ total: recipes.length, avgMinutes: 0 });
+
+  useEffect(() => {
+    let isMounted = true;
+    getArticles().then((data) => {
+      if (isMounted && Array.isArray(data) && data.length > 0) {
+        setArticles(data);
+      }
+    });
+    getRecipeStats().then((data) => {
+      if (isMounted && data) {
+        setStats({
+          total: data.total || recipes.length,
+          avgMinutes: data.avgMinutes || 0,
+        });
+      }
+    });
+    return () => { isMounted = false; };
+  }, []);
 
   // Filter recipes for home display
-  const popularRecipes = RECIPES_DATA.filter((recipe) => {
+  const popularRecipes = recipes.filter((recipe) => {
     const matchCat = selectedCategory === 'all' || recipe.category === selectedCategory;
     const matchSearch = searchQuery.trim() === '' || 
-      recipe.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      recipe.ingredients.some(ing => ing.name.toLowerCase().includes(searchQuery.toLowerCase()));
+      recipe.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (recipe.ingredients || []).some(ing => ing.name?.toLowerCase().includes(searchQuery.toLowerCase()));
     return matchCat && matchSearch;
   });
 
-  const featuredArticles = ARTICLES_DATA.slice(0, 3);
+  const featuredArticles = articles.slice(0, 3);
 
   return (
     <div className="space-y-16 sm:space-y-24 pb-12">
@@ -100,11 +112,15 @@ export default function HomePage({
               {/* Quick Feature Stats */}
               <div className="pt-4 grid grid-cols-3 gap-3 sm:gap-6 border-t border-[#E5EDE5] max-w-lg">
                 <div>
-                  <div className="font-serif text-2xl sm:text-3xl font-bold text-[#1E352A]">500+</div>
+                  <div className="font-serif text-2xl sm:text-3xl font-bold text-[#1E352A]">
+                    {stats.total}
+                  </div>
                   <div className="text-xs text-[#6C8C6C] font-medium">Resep Teruji</div>
                 </div>
                 <div>
-                  <div className="font-serif text-2xl sm:text-3xl font-bold text-[#1E352A]">15 Mnt</div>
+                  <div className="font-serif text-2xl sm:text-3xl font-bold text-[#1E352A]">
+                    {stats.avgMinutes ? `${stats.avgMinutes} Mnt` : '—'}
+                  </div>
                   <div className="text-xs text-[#6C8C6C] font-medium">Rata-rata Masak</div>
                 </div>
                 <div>
@@ -287,7 +303,7 @@ export default function HomePage({
             onClick={() => onNavigate('recipes')}
             className="inline-flex items-center gap-2 text-sm font-bold text-[#264436] hover:text-[#1E352A] group self-start md:self-auto"
           >
-            <span>Lihat Semua Resep ({RECIPES_DATA.length})</span>
+            <span>Lihat Semua Resep ({recipes.length})</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </button>
         </div>

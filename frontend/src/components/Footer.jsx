@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChefHat, Heart, Sparkles, UtensilsCrossed, ArrowUpRight, Github, Mail, ShieldCheck } from 'lucide-react';
+import { ChefHat, Heart, Sparkles, ShieldCheck } from 'lucide-react';
 
 export default function Footer({ onNavigate }) {
   return (
@@ -99,6 +99,11 @@ export default function Footer({ onNavigate }) {
                   Koleksi Resep Favorit
                 </button>
               </li>
+              <li>
+                <button onClick={() => onNavigate('test')} className="hover:text-white transition-colors">
+                  Skenario Uji Fungsional
+                </button>
+              </li>
             </ul>
           </div>
 
@@ -111,7 +116,7 @@ export default function Footer({ onNavigate }) {
               Dikerjakan sesuai roadmap Sprint Frontend:
             </p>
             <div className="flex flex-wrap gap-1.5 pt-1">
-              {['Azizah (Frontend Lead)', 'Rafi\'i', 'Dillo', 'Deni', 'Bilkis'].map((name, i) => (
+              {['Ahmad Rouf (PM)', 'Azizah (Frontend)', 'Rafi\'i (UI/UX)', 'Dillo (Backend)', 'Bilkis (AI/API)', 'Deni (Tester)'].map((name, i) => (
                 <span key={i} className="text-[11px] bg-[#2F402F] text-[#CDDCCD] px-2 py-0.5 rounded-md border border-[#425842]">
                   {name}
                 </span>

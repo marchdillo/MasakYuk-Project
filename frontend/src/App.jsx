@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Routes, Route, Navigate, useNavigate, useLocation, useParams } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import HomePage from './pages/HomePage';
@@ -7,13 +8,111 @@ import RecipeDetailPage from './pages/RecipeDetailPage';
 import AiPage from './pages/AiPage';
 import ArticlesPage from './pages/ArticlesPage';
 import BookmarksPage from './pages/BookmarksPage';
-import { RECIPES_DATA } from './data/recipes';
-import { Search, X, Sparkles, Utensils } from 'lucide-react';
+import TestPage from './pages/TestPage';
+import { getRecipes, getRecipeById } from './services/api';
+import { Search, X, Sparkles } from 'lucide-react';
+
+const PAGE_ROUTES = {
+  home: '/',
+  recipes: '/recipes',
+  ai: '/ai',
+  articles: '/articles',
+  bookmarks: '/bookmarks',
+  test: '/test',
+};
+
+function RecipeDetailRoute({
+  recipes,
+  selectedRecipe,
+  bookmarks,
+  onBack,
+  onToggleBookmark,
+  onShowToast,
+}) {
+  const { idOrSlug } = useParams();
+  const [resolvedRecipe, setResolvedRecipe] = useState(null);
+  const [notFound, setNotFound] = useState(false);
+
+  useEffect(() => {
+    setResolvedRecipe(null);
+    setNotFound(false);
+  }, [idOrSlug]);
+
+  useEffect(() => {
+    const fromState =
+      (selectedRecipe &&
+        (selectedRecipe.id === idOrSlug || selectedRecipe.slug === idOrSlug) &&
+        selectedRecipe) ||
+      recipes.find((r) => r.id === idOrSlug || r.slug === idOrSlug) ||
+      bookmarks.find((r) => r.id === idOrSlug || r.slug === idOrSlug);
+
+    if (fromState) {
+      setResolvedRecipe(fromState);
+      setNotFound(false);
+      return;
+    }
+
+    let isMounted = true;
+    getRecipeById(idOrSlug).then((data) => {
+      if (!isMounted) return;
+      if (data) {
+        setResolvedRecipe(data);
+        setNotFound(false);
+      } else {
+        setNotFound(true);
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, [idOrSlug, selectedRecipe, recipes, bookmarks]);
+
+  if (notFound) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-20 text-center space-y-4">
+        <h1 className="font-serif text-3xl font-bold text-[#1E352A]">
+          Resep Tidak Ditemukan
+        </h1>
+        <p className="text-sm text-[#547154]">
+          Resep yang kamu cari tidak tersedia atau sudah dihapus.
+        </p>
+        <button
+          onClick={onBack}
+          className="px-6 py-2.5 rounded-full bg-[#264436] text-white text-xs font-bold hover:bg-[#1E352A]"
+        >
+          Kembali ke Daftar Resep
+        </button>
+      </div>
+    );
+  }
+
+  if (!resolvedRecipe) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-20 text-center text-sm text-[#547154]">
+        Memuat resep...
+      </div>
+    );
+  }
+
+  return (
+    <RecipeDetailPage
+      recipe={resolvedRecipe}
+      onBack={onBack}
+      isBookmarked={bookmarks.some((b) => b.id === resolvedRecipe.id)}
+      onToggleBookmark={onToggleBookmark}
+      onShowToast={onShowToast}
+    />
+  );
+}
 
 export default function App() {
-  const [currentPage, setCurrentPage] = useState('home');
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const [recipes, setRecipes] = useState([]);
   const [selectedRecipe, setSelectedRecipe] = useState(null);
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [articleToOpen, setArticleToOpen] = useState(null);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [modalSearchQuery, setModalSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState(null);
@@ -22,11 +121,24 @@ export default function App() {
   const [bookmarks, setBookmarks] = useState(() => {
     try {
       const saved = localStorage.getItem('masakyuk_bookmarks');
-      return saved ? JSON.parse(saved) : [RECIPES_DATA[0], RECIPES_DATA[1]];
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return [RECIPES_DATA[0], RECIPES_DATA[1]];
+      return [];
     }
   });
+
+  // Load recipes from SQLite backend (Single Source of Truth)
+  useEffect(() => {
+    let isMounted = true;
+    getRecipes().then((data) => {
+      if (isMounted && Array.isArray(data)) {
+        setRecipes(data);
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -36,28 +148,19 @@ export default function App() {
     }
   }, [bookmarks]);
 
-  // Handle URL hash changes
-  useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash.replace('#', '');
-      if (hash.startsWith('recipe/')) {
-        const idOrSlug = hash.replace('recipe/', '');
-        const found = RECIPES_DATA.find(r => r.id === idOrSlug || r.slug === idOrSlug);
-        if (found) {
-          setSelectedRecipe(found);
-          setCurrentPage('detail');
-          return;
-        }
-      }
-      if (['home', 'recipes', 'ai', 'articles', 'bookmarks'].includes(hash)) {
-        setCurrentPage(hash);
-      }
-    };
+  const getCurrentPage = () => {
+    const path = location.pathname;
+    if (path === '/') return 'home';
+    if (path === '/recipes') return 'recipes';
+    if (path.startsWith('/recipes/')) return 'detail';
+    if (path === '/ai') return 'ai';
+    if (path === '/articles') return 'articles';
+    if (path === '/bookmarks') return 'bookmarks';
+    if (path === '/test') return 'test';
+    return 'home';
+  };
 
-    handleHashChange();
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
+  const currentPage = getCurrentPage();
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -69,25 +172,28 @@ export default function App() {
   const handleNavigate = (page, options = {}) => {
     if (options.category) {
       setCategoryFilter(options.category);
+    } else if (page === 'recipes') {
+      setCategoryFilter('all');
     }
-    setCurrentPage(page);
-    window.location.hash = page;
+    if (options.articleId) {
+      setArticleToOpen(options.articleId);
+    }
+    const targetPath = PAGE_ROUTES[page] || '/';
+    navigate(targetPath);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSelectRecipe = (recipe) => {
     setSelectedRecipe(recipe);
-    setCurrentPage('detail');
-    if (recipe.slug) {
-      window.location.hash = `recipe/${recipe.slug}`;
-    }
+    const identifier = recipe.slug || recipe.id;
+    navigate(`/recipes/${encodeURIComponent(identifier)}`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const toggleBookmark = (recipe) => {
-    const exists = bookmarks.some(b => b.id === recipe.id);
+    const exists = bookmarks.some((b) => b.id === recipe.id);
     if (exists) {
-      setBookmarks(bookmarks.filter(b => b.id !== recipe.id));
+      setBookmarks(bookmarks.filter((b) => b.id !== recipe.id));
       showToast(`Resep "${recipe.title || recipe.nama}" dihapus dari favorit.`);
     } else {
       setBookmarks([...bookmarks, recipe]);
@@ -95,18 +201,22 @@ export default function App() {
     }
   };
 
-  // Quick modal search filter
-  const modalSearchResults = RECIPES_DATA.filter(r => {
-    if (!modalSearchQuery.trim()) return false;
-    const q = modalSearchQuery.toLowerCase();
-    return r.title.toLowerCase().includes(q) ||
-      (r.subtitle || '').toLowerCase().includes(q) ||
-      r.ingredients.some(ing => ing.name.toLowerCase().includes(q));
-  }).slice(0, 5);
+  // Quick modal search filter (menggunakan data dari API backend)
+  const modalSearchResults = recipes
+    .filter((r) => {
+      if (!modalSearchQuery.trim()) return false;
+      const q = modalSearchQuery.toLowerCase();
+      const titleMatch = r.title?.toLowerCase().includes(q);
+      const subMatch = (r.subtitle || '').toLowerCase().includes(q);
+      const ingMatch = (r.ingredients || []).some((ing) =>
+        ing.name?.toLowerCase().includes(q)
+      );
+      return titleMatch || subMatch || ingMatch;
+    })
+    .slice(0, 5);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F2] text-[#1E352A] selection:bg-[#CDDCCD] selection:text-[#1E352A]">
-      
       {/* Toast Notification Popup */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-50 bg-[#264436] text-[#FAF8F2] px-5 py-3 rounded-2xl shadow-float border border-[#4A7C59] flex items-center gap-2.5 text-xs sm:text-sm font-semibold animate-slideUp">
@@ -116,71 +226,93 @@ export default function App() {
       )}
 
       {/* Global Navbar */}
-      <Navbar 
+      <Navbar
         currentPage={currentPage}
         onNavigate={handleNavigate}
         favoritesCount={bookmarks.length}
         onOpenSearch={() => setSearchModalOpen(true)}
       />
 
-      {/* Main Pages Content */}
+      {/* Main Pages Content (React Router) */}
       <main className="flex-1">
-        {currentPage === 'home' && (
-          <HomePage
-            onNavigate={handleNavigate}
-            onSelectRecipe={handleSelectRecipe}
-            bookmarks={bookmarks}
-            onToggleBookmark={toggleBookmark}
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <HomePage
+                recipes={recipes}
+                onNavigate={handleNavigate}
+                onSelectRecipe={handleSelectRecipe}
+                bookmarks={bookmarks}
+                onToggleBookmark={toggleBookmark}
+              />
+            }
           />
-        )}
-
-        {currentPage === 'recipes' && (
-          <RecipesPage
-            onSelectRecipe={handleSelectRecipe}
-            bookmarks={bookmarks}
-            onToggleBookmark={toggleBookmark}
-            onNavigate={handleNavigate}
-            initialCategory={categoryFilter}
+          <Route
+            path="/recipes"
+            element={
+              <RecipesPage
+                onSelectRecipe={handleSelectRecipe}
+                bookmarks={bookmarks}
+                onToggleBookmark={toggleBookmark}
+                onNavigate={handleNavigate}
+                initialCategory={categoryFilter}
+              />
+            }
           />
-        )}
-
-        {currentPage === 'detail' && (
-          <RecipeDetailPage
-            recipe={selectedRecipe || RECIPES_DATA[0]}
-            onBack={() => handleNavigate('recipes')}
-            isBookmarked={bookmarks.some(b => b.id === (selectedRecipe?.id || RECIPES_DATA[0].id))}
-            onToggleBookmark={toggleBookmark}
-            onNavigate={handleNavigate}
-            onShowToast={showToast}
+          <Route
+            path="/recipes/:idOrSlug"
+            element={
+              <RecipeDetailRoute
+                recipes={recipes}
+                selectedRecipe={selectedRecipe}
+                bookmarks={bookmarks}
+                onBack={() => handleNavigate('recipes')}
+                onToggleBookmark={toggleBookmark}
+                onShowToast={showToast}
+              />
+            }
           />
-        )}
-
-        {currentPage === 'ai' && (
-          <AiPage
-            onSelectRecipe={handleSelectRecipe}
-            onSaveCustomRecipe={(r) => {
-              setBookmarks(prev => [r, ...prev]);
-            }}
-            onShowToast={showToast}
-            onNavigate={handleNavigate}
+          <Route
+            path="/ai"
+            element={
+              <AiPage
+                onSelectRecipe={handleSelectRecipe}
+                onSaveCustomRecipe={(r) => {
+                  setBookmarks((prev) =>
+                    prev.some((b) => b.id === r.id) ? prev : [r, ...prev]
+                  );
+                  setRecipes((prev) =>
+                    prev.some((x) => x.id === r.id) ? prev : [r, ...prev]
+                  );
+                }}
+                onShowToast={showToast}
+              />
+            }
           />
-        )}
-
-        {currentPage === 'articles' && (
-          <ArticlesPage
-            onNavigate={handleNavigate}
-            onShowToast={showToast}
+          <Route
+            path="/articles"
+            element={
+              <ArticlesPage
+                initialArticleId={articleToOpen}
+                onShowToast={showToast}
+              />
+            }
           />
-        )}
-
-        {currentPage === 'bookmarks' && (
-          <BookmarksPage
-            bookmarks={bookmarks}
-            onSelectRecipe={handleSelectRecipe}
-            onToggleBookmark={toggleBookmark}
-            onNavigate={handleNavigate}
+          <Route
+            path="/bookmarks"
+            element={
+              <BookmarksPage
+                bookmarks={bookmarks}
+                onSelectRecipe={handleSelectRecipe}
+                onToggleBookmark={toggleBookmark}
+                onNavigate={handleNavigate}
+              />
+            }
           />
-        )}
+          <Route path="/test" element={<TestPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </main>
 
       {/* Global Footer */}
@@ -188,11 +320,11 @@ export default function App() {
 
       {/* Global Quick Search Modal */}
       {searchModalOpen && (
-        <div 
+        <div
           onClick={() => setSearchModalOpen(false)}
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-start justify-center pt-20 sm:pt-28 p-4 animate-fadeIn"
         >
-          <div 
+          <div
             onClick={(e) => e.stopPropagation()}
             className="bg-[#FAF8F2] rounded-3xl max-w-2xl w-full border border-[#CDDCCD] shadow-float p-5 sm:p-6 space-y-4 animate-scaleIn"
           >
@@ -227,10 +359,10 @@ export default function App() {
                     }}
                     className="flex items-center gap-3 p-3 rounded-2xl hover:bg-[#EBF4EC] cursor-pointer transition-colors"
                   >
-                    <img 
-                      src={rec.image} 
-                      alt={rec.title} 
-                      className="w-12 h-12 rounded-xl object-cover" 
+                    <img
+                      src={rec.image}
+                      alt={rec.title}
+                      className="w-12 h-12 rounded-xl object-cover"
                     />
                     <div className="flex-1">
                       <h4 className="text-sm font-bold text-[#1E352A]">{rec.title}</h4>
@@ -279,8 +411,6 @@ export default function App() {
           </div>
         </div>
       )}
-
     </div>
   );
 }
-

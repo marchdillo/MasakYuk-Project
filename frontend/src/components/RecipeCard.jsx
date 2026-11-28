@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, Users, Flame, Star, Heart, ArrowRight } from 'lucide-react';
+import { Clock, Users, Star, Heart, ArrowRight } from 'lucide-react';
 
 export default function RecipeCard({ 
   recipe, 

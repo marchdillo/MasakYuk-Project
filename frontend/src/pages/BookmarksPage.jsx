@@ -1,5 +1,5 @@
 import React from 'react';
-import { Heart, Utensils, ArrowRight, Sparkles, Trash2 } from 'lucide-react';
+import { Heart, Utensils } from 'lucide-react';
 import RecipeCard from '../components/RecipeCard';
 
 export default function BookmarksPage({ 

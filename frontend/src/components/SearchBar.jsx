@@ -14,7 +14,7 @@ export default function SearchBar({
     <div className="w-full max-w-3xl mx-auto space-y-3">
       {/* Search Input Box */}
       <div className="relative flex items-center">
-        <div className="absolute left-4.5 pointer-events-none text-[#6C8C6C]">
+        <div className="absolute left-4 pointer-events-none text-[#6C8C6C]">
           <Search className="w-5 h-5" />
         </div>
 

@@ -1,5 +1,11 @@
 # MasakYuk - Platform Resep Masakan & AI Asisten Kuliner
 
+<img width="2476" height="1416" alt="Screenshot 2026-11-29 051011" src="https://github.com/user-attachments/assets/72ac1fd1-dbd8-4aac-b554-b31959bd5f90" />
+<img width="2560" height="1440" alt="Screenshot 2026-11-29 051239" src="https://github.com/user-attachments/assets/b9fcfcec-8704-41fe-9c85-0942590a2649" />
+<img width="2560" height="1440" alt="Screenshot 2026-11-29 051313" src="https://github.com/user-attachments/assets/e829258a-ab50-43a4-a17f-b4fd6fa562d4" />
+<img width="2560" height="1440" alt="Screenshot 2026-11-29 051334" src="https://github.com/user-attachments/assets/47e072fa-5a9c-4e14-b5b6-1e0895503ffd" />
+<img width="2560" height="1440" alt="Screenshot 2026-11-29 051414" src="https://github.com/user-attachments/assets/4185d414-b963-4c80-bc01-341ed2f24983" />
+
 MasakYuk adalah platform inspirasi memasak harian keluarga Indonesia. Menyediakan resep teruji, tips dapur, dan asisten kuliner berbasis AI (Google Gemini) yang meracik menu hanya dari bahan yang benar-benar tersedia di kulkas pengguna.
 
 Proyek ini dibangun mengikuti arahan visual mockup (palet sage green, warm cream, gaya editorial) dan spesifikasi modul pengembangan Sprint 1-5.

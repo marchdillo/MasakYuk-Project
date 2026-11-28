@@ -64,6 +64,26 @@ export default {
         'soft': '0 4px 20px -2px rgba(38, 68, 54, 0.06), 0 2px 6px -1px rgba(38, 68, 54, 0.04)',
         'card': '0 8px 30px -4px rgba(38, 68, 54, 0.08), 0 4px 10px -2px rgba(38, 68, 54, 0.03)',
         'float': '0 20px 40px -8px rgba(30, 53, 42, 0.12)',
+      },
+      keyframes: {
+        fadeIn: {
+          '0%': { opacity: '0' },
+          '100%': { opacity: '1' },
+        },
+        scaleIn: {
+          '0%': { opacity: '0', transform: 'scale(0.95)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        slideUp: {
+          '0%': { opacity: '0', transform: 'translateY(12px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+      },
+      animation: {
+        fadeIn: 'fadeIn 0.2s ease-out',
+        scaleIn: 'scaleIn 0.2s ease-out',
+        slideUp: 'slideUp 0.25s ease-out',
+        'bounce-slow': 'bounce 3s infinite',
       }
     },
   },

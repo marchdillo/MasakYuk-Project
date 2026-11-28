@@ -1,156 +1,223 @@
-# 🍳 MasakYuk - Platform Resep Masakan & AI Asisten Kuliner
+# MasakYuk - Platform Resep Masakan & AI Asisten Kuliner
 
-Selamat datang di **MasakYuk**! Platform modern inspirasi memasak harian keluarga Indonesia yang dilengkapi dengan rekomendasi resep teruji dan asisten kuliner pintar berbasis AI (Google Gemini 3.8 Flash).
+MasakYuk adalah platform inspirasi memasak harian keluarga Indonesia. Menyediakan resep teruji, tips dapur, dan asisten kuliner berbasis AI (Google Gemini) yang meracik menu hanya dari bahan yang benar-benar tersedia di kulkas pengguna.
 
-Proyek ini dibangun sesuai dengan arahan visual mockup (desain palet sage green, warm cream, dan gaya editorial yang elegan) serta seluruh spesifikasi modul pengembangan (Sprint 1 - 5).
+Proyek ini dibangun mengikuti arahan visual mockup (palet sage green, warm cream, gaya editorial) dan spesifikasi modul pengembangan Sprint 1-5.
 
----
+## Teknologi
 
-## 🎨 Tampilan & Design System
+| Bagian    | Teknologi                                              |
+| --------- | ------------------------------------------------------ |
+| Frontend  | React 18, Vite 5, Tailwind CSS 3, React Router 7       |
+| Backend   | Node.js, Express 4, better-sqlite3, Zod, express-rate-limit |
+| AI        | Google Gemini API (`@google/genai`) dengan fallback lokal |
+| Deployment| Vercel (frontend statis + serverless function di `api/`) |
 
-Desain antarmuka MasakYuk mengacu langsung pada panduan visual yang diberikan:
-- **Warna Utama**:
-  - Warm Cream Background: `#FAF8F2` & `#F5F1E6`
-  - Deep Forest & Pine Green: `#264436` & `#1E352A`
-  - Soft Herbal Sage: `#EBF1EA` & `#CDDCCD`
-  - Tomato Red & Golden Sun Accent: `#E75A47` & `#F5A623`
-- **Tipografi**:
-  - *Playfair Display*: Untuk headline dan judul resep yang estetik, hangat, dan menggugah selera.
-  - *Plus Jakarta Sans*: Untuk navigasi, teks instruksi, dan takaran bahan yang jelas serta mudah dibaca.
-- **Komponen UI Utama**:
-  - Navbar responsif dengan navigasi beranda, resep, MasakYuk AI, tips kuliner, dan penghitung resep tersimpan.
-  - Kartu resep rounded 3xl dengan badge kategori, tingkat kesulitan, waktu masak, rating bintang, dan tombol favorit interaktif.
-  - Footer dengan lengkungan estetis, navigasi kategori, dan informasi tim pengembang.
+## Fitur
 
----
+### Beranda
+- Hero, pencarian cepat, dan keunggulan MasakYuk.
+- Resep populer & pilihan keluarga dengan tab kategori.
+- Banner ajakan MasakYuk AI.
+- Preview artikel tips dapur (diambil dari API).
+- Statistik jumlah resep & rata-rata waktu masak dari API.
 
-## 🚀 Fitur yang Tersedia (Sesuai Rincian Tugas)
+### Resep & Kategori
+- Filter kategori, tingkat kesulitan, dan waktu masak.
+- Pengurutan: populer, rating, tercepat, kalori terendah.
+- Pencarian berdasarkan judul, subjudul, tag, dan bahan.
 
-### 1. 🏠 Halaman Beranda (Home)
-- **Hero Banner**: Judul utama dengan tipografi anggun, tombol aksi cepat *"Coba MasakYuk AI"* dan *"Jelajahi Resep"*, serta elemen visual mangkuk salad segar dan floating cards (sarapan kilat & rekomendasi cerdas).
-- **Bar Pencarian Cepat**: Terintegrasi di bawah hero untuk pencarian cepat nama makanan atau bahan kulkas.
-- **Bagian "Kenapa Memilih MasakYuk?"**: 3 kartu fitur khas sage green (Filter & Kategori Cerdas, MasakYuk AI Generator, dan Resep Lengkap Teruji).
-- **Koleksi Resep Populer**: Tab filter kategori instan dan kartu resep teruji keluarga.
-- **Banner Promosi MasakYuk AI**: Ajakan interaktif untuk meracik menu dari stok sisa kulkas.
-- **Preview Edukasi Kuliner**: Artikel tips memasak dan trik penyimpanan bahan makanan.
+### Detail Resep
+- Kalkulator porsi dinamis (takaran menyesuaikan otomatis).
+- Checklist bahan interaktif.
+- Langkah memasak bertahap dengan penanda selesai dan confetti.
+- Timer memasak (play/pause/reset) dan tips chef.
+- Simpan favorit dan bagikan tautan.
 
-### 2. 🍲 Halaman Daftar Resep & Kategori
-- Filter kategori lengkap: *Semua*, *Sarapan*, *Ayam & Daging*, *Sayur & Sup*, *Ikan & Seafood*, *Tahu & Tempe*, dan *Menu Diet & Sehat*.
-- Filter sekunder: Tingkat kesulitan (*Mudah*, *Sedang*), Estimasi waktu (*< 20 mnt*, *20-40 mnt*, *> 40 mnt*), dan pengurutan (*Paling Populer*, *Rating Tertinggi*, *Waktu Tercepat*, *Kalori Terendah*).
-- Informasi kartu: Foto HD, estimasi waktu masak, jumlah porsi, kalori, tingkat kesulitan, dan deskripsi singkat.
+### MasakYuk AI
+- Input bahan fleksibel + chip bahan populer.
+- Preferensi porsi, kesulitan, waktu maksimal, dan selera/diet.
+- Hasil 3 variasi resep dari `POST /api/recommend`.
+- **Constraint bahan ketat**: AI hanya menggunakan bahan yang diinput pengguna; bahan tambahan hanya bumbu dasar dapur (air, garam, gula, minyak goreng, merica, lada, kaldu).
+- Verifikasi mandiri di prompt dan filter server-side menghapus bahan asing.
+- Guardrail tema memastikan input non-makanan ditolak dengan pesan terstruktur.
+- Fallback generator lokal saat API key kosong, rate-limit, timeout, atau offline.
+- Simpan resep AI ke katalog SQLite sekaligus ke favorit.
+- Riwayat rekomendasi AI dari server.
 
-### 3. 🔍 Fitur Pencarian Resep
-- Pencarian cerdas secara *real-time* berdasarkan:
-  - Nama masakan (contoh: *"Nasi Goreng"*, *"Ayam Bakar"*)
-  - Bahan baku utama (contoh: *"ayam"*, *"telur"*, *"kangkung"*, *"tahu"*)
-- Tampilan ramah ketika tidak ada hasil yang cocok (*empty state*), lengkap dengan tombol reset dan tombol langsung tanya ke MasakYuk AI.
+### Tips & Artikel
+- Daftar artikel dari API dengan filter kategori dan pencarian.
+- Modal pembaca artikel lengkap dengan poin tips.
 
-### 4. 📖 Halaman Detail Resep Interaktif
-- **Kalkulator Porsi Dinamis**: Tombol `+` dan `-` untuk mengubah jumlah porsi secara langsung, otomatis menghitung ulang seluruh takaran bahan secara proporsional.
-- **Checklist Bahan Interaktif**: Memudahkan koki di dapur mencentang bahan yang sudah disiapkan.
-- **Panduan Langkah Memasak Bertahap**: Dilengkapi penanda langkah selesai dan animasi selebrasi *confetti* saat seluruh langkah selesai.
-- **Timer Memasak Terintegrasi (In-App Timer)**: Pengatur waktu memasak praktis dengan tombol play/pause, reset, dan notifikasi waktu habis.
-- **Tips Rahasia Chef**: Catatan pro-tips agar aroma masakan semakin harum dan tekstur sayur tetap renyah.
-- Tombol simpan ke favorit (*Bookmark*) dan bagikan tautan resep.
+### Resep Tersimpan
+- Favorit disimpan di `localStorage` browser.
 
-### 5. 🤖 Halaman MasakYuk AI (Asisten Kuliner Gemini)
-- **Input Bahan Fleksibel**: Dapat mengetik bahan custom atau memilih cepat dari chip bahan populer (*Telur, Ayam, Tahu, Tempe, Bawang, Cabai, Kangkung, dll.*).
-- **Pilihan Preferensi Masak**:
-  - Jumlah Porsi (1-2 porsi, 2-3 porsi, 4-5 porsi)
-  - Tingkat Kesulitan (Sangat Mudah, Mudah, Sedang)
-  - Waktu Maksimal (Kilat < 15 mnt, Santai 20-30 mnt, Fleksibel)
-  - Selera & Diet (Bebas Pedas, Pedas Mantap, Vegetarian, Tinggi Protein)
-- **Animasi Loading**: Menampilkan proses racik resep dengan visual yang interaktif.
-- **Hasil 3 Variasi Resep**: Menampilkan nama hidangan, deskripsi menggugah selera, estimasi waktu, porsi, bahan utama & tambahan, serta langkah-langkah praktis.
-- Terhubung langsung dengan endpoint backend `/api/recommend` (Google Gemini API), dengan sistem cerdas *fallback* bawaan yang tetap berfungsi penuh bahkan saat offline.
+### Pengujian Fungsional
+- Halaman `/test` menjalankan skenario uji end-to-end frontend ke backend (resep, kategori, statistik, detail, pencarian, artikel, AI).
 
-### 6. 📝 Halaman Artikel & Tips Memasak
-- Daftar artikel edukasi kuliner:
-  - *Rahasia Menyimpan Sayuran di Kulkas Tetap Segar 2 Minggu*
-  - *Trik Menumis Sayur Restoran: Tetap Hijau Segar & Renyah 'Kriuk'*
-  - *Mengenal 'Bumbu Dasar' Masakan Indonesia (Putih, Merah, Kuning)*
-  - *Cara Tepat Menyimpan Daging & Ikan di Freezer Tanpa Freezer Burn*
-- **Modal Reader View**: Membaca artikel lengkap dengan ringkasan poin-poin penting dan tips dapur.
-
-### 7. ❤️ Halaman Resep Tersimpan (Bookmarks)
-- Menyimpan resep favorit pengguna ke `localStorage` browser sehingga tetap tersimpan saat halaman dimuat ulang.
-
----
-
-## 🛠️ Struktur Folder Proyek
+## Struktur Folder
 
 ```
 MasakYuk-Project/
 ├── api/
-│   └── index.js             # Express API backend & Google Gemini endpoint (/api/recommend)
-├── frontend/
-│   ├── public/              # Aset statis frontend
+│   └── index.js              # Adapter serverless Vercel -> backend/src/server.js
+├── backend/
 │   ├── src/
-│   │   ├── components/      # Komponen UI: Navbar, Footer, RecipeCard, SearchBar
-│   │   ├── data/            # Mock dataset: recipes.js, articles.js, aiMock.js
-│   │   ├── pages/           # Halaman: HomePage, RecipesPage, RecipeDetailPage, AiPage, ArticlesPage, BookmarksPage
-│   │   ├── App.jsx          # Router & state manager utama
-│   │   ├── index.css        # Tailwind CSS & styling kustom
-│   │   └── main.jsx         # Entry point React
-│   ├── package.json         # Konfigurasi dependensi frontend
-│   ├── tailwind.config.js   # Palet warna sage green & Playfair Display
-│   └── vite.config.js       # Vite bundler (build ke ../public)
-├── public/                  # Hasil kompilasi produksi siap saji
-├── package.json             # Root script & backend dependencies
-├── vercel.json              # Konfigurasi deployment Vercel
-├── .env.example             # Contoh konfigurasi environment variable
-└── README.md                # Dokumentasi lengkap proyek
+│   │   ├── config/           # env.js, database.js (SQLite), gemini.js
+│   │   ├── controllers/      # recipe, article, ai
+│   │   ├── data/             # seed & akses data resep, artikel, riwayat AI, guardrail AI
+│   │   ├── middleware/       # validate.js (Zod), rateLimiter.js
+│   │   ├── routes/           # recipe.routes, article.routes, ai.routes
+│   │   ├── scripts/          # initDb.js (seed manual)
+│   │   └── server.js         # Entry point Express
+│   ├── data/                 # File SQLite (dibuat otomatis, tidak di-commit)
+│   ├── .env.example
+│   └── package.json
+├── frontend/
+│   ├── src/
+│   │   ├── components/       # Navbar, Footer, RecipeCard, SearchBar
+│   │   ├── data/             # fallback lokal: recipes.js, articles.js, aiMock.js
+│   │   ├── pages/            # Home, Recipes, RecipeDetail, Ai, Articles, Bookmarks, Test
+│   │   ├── services/         # api.js (layer HTTP ke backend)
+│   │   ├── App.jsx           # Router & state utama
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── index.html
+│   ├── tailwind.config.js
+│   ├── vite.config.js        # Proxy /api -> http://localhost:5001
+│   └── package.json
+├── docs/
+│   └── MASAKYUK.pdf          # Dokumen kebutuhan proyek
+├── package.json              # Script monorepo (install:all, dev, build)
+├── vercel.json
+├── .env.example
+├── .gitignore
+└── README.md
 ```
 
----
+## API Endpoints
 
-## 💻 Panduan Menjalankan Proyek
+| Method | Endpoint                    | Keterangan                          |
+| ------ | --------------------------- | ----------------------------------- |
+| GET    | `/api/health`               | Status server & konfigurasi Gemini  |
+| GET    | `/api/recipes`              | Daftar resep (filter & pencarian)   |
+| GET    | `/api/recipes/categories`   | Kategori beserta jumlah resep       |
+| GET    | `/api/recipes/stats`        | Total resep & rata-rata waktu masak |
+| GET    | `/api/recipes/:id`          | Detail resep berdasarkan id/slug    |
+| POST   | `/api/recipes`              | Tambah resep (validasi Zod)         |
+| GET    | `/api/articles`             | Daftar artikel                      |
+| GET    | `/api/articles/:id`         | Detail artikel berdasarkan id/slug  |
+| POST   | `/api/recommend`            | Rekomendasi resep AI (rate limited) |
+| GET    | `/api/recommend/history`    | Riwayat rekomendasi AI              |
 
-### 1. Prasyarat
-- Node.js (versi 18 atau 20+)
-- npm
+Query `GET /api/recipes`: `category`, `search`, `difficulty`, `time` (`all|under20|20to40|over40`), `sortBy` (`popular|rating|fastest|calories`).
 
-### 2. Instalasi Dependensi
-Jalankan perintah berikut di folder root proyek:
-```bash
-npm run install:all
-```
-*(Atau lakukan `npm install` di root dan di dalam folder `frontend`)*
+## Konfigurasi Environment
 
-### 3. Konfigurasi Lingkungan (Opsional untuk AI)
-Salin `.env.example` menjadi `.env`:
+Backend membaca environment dari `.env` di root project. Salin template:
+
 ```bash
 cp .env.example .env
 ```
-Isi `GEMINI_API_KEY` dengan API Key dari Google AI Studio jika ingin menggunakan integrasi live Gemini AI. Jika tidak diisi, fitur AI tetap berfungsi menggunakan generator cerdas fallback.
 
-### 4. Menjalankan dalam Mode Pengembangan (Dev Mode)
-Untuk menjalankan frontend dengan Vite hot-reload:
+Isi variabel berikut di `.env`:
+
+| Variabel         | Default                   | Keterangan                                  |
+| ---------------- | ------------------------- | ------------------------------------------- |
+| `GEMINI_API_KEY` | -                         | API key Google AI Studio (wajib untuk AI live) |
+| `GEMINI_MODEL`   | `gemini-3.5-flash-lite`   | Model Gemini yang dipakai                   |
+| `PORT`           | `5001`                    | Port server backend                         |
+| `FRONTEND_URL`   | `http://localhost:5173`   | Origin yang diizinkan CORS (boleh dipisah koma) |
+| `DB_PATH`        | `backend/data/masakyuk.db`| Lokasi file SQLite (opsional)               |
+
+Tanpa `GEMINI_API_KEY`, fitur AI tetap berjalan memakai generator cadangan lokal.
+
+### Pemilihan Model Gemini
+
+Model default yang digunakan adalah `gemini-3.5-flash-lite` karena stabil dan cepat untuk key project ini. Jika ingin mengganti model:
+
+1. Pastikan model tersedia untuk API key Anda dengan SDK `@google/genai`.
+2. Update `GEMINI_MODEL` di `.env`, misalnya:
+   - `gemini-3.5-flash`
+   - `gemini-3.6-flash`
+   - `gemini-3.7-flash`
+   - `gemini-3.1-flash-lite`
+
+Model `gemini-2.5-flash` dan `gemini-2.0-flash` kemungkinan mengembalikan 404 untuk key baru.
+
+## Menjalankan Proyek
+
+Prasyarat: Node.js 18+ dan npm.
+
 ```bash
+npm run install:all
 npm run dev
 ```
-Akses di browser: `http://localhost:5173`
 
-Untuk menjalankan backend Express:
+- Frontend: http://localhost:5173
+- Backend: http://localhost:5001/api/health
+
+Script lain:
+
 ```bash
-npm run dev:api
+npm run dev:backend     # backend saja
+npm run dev:frontend    # frontend saja
+npm run build           # build frontend ke frontend/dist
+npm run start           # jalankan backend produksi
 ```
-Akses server: `http://localhost:3000`
 
-### 5. Membangun untuk Produksi (Build & Serve)
+Seed database manual (opsional, otomatis saat server start):
+
 ```bash
-npm run build
-npm start
+npm --prefix backend run db:init
 ```
-Aplikasi lengkap beserta API akan berjalan di `http://localhost:3000`.
 
----
+## Pengujian
 
-## ☁️ Deployment ke Vercel
+Buka `http://localhost:5173/test`, lalu klik "Jalankan Semua Uji". Halaman ini memverifikasi koneksi frontend ke seluruh endpoint backend, termasuk fallback AI.
 
-Proyek ini telah dikonfigurasi dengan `vercel.json` sehingga dapat dideploy ke Vercel secara langsung:
-1. Hubungkan repository GitHub ke Vercel.
-2. Tambahkan Environment Variable di Vercel:
-   - `GEMINI_API_KEY`: *(API Key Google Gemini Anda)*
-3. Vercel akan otomatis mengeksekusi build frontend ke `public` dan menyajikan endpoint `/api/recommend` melalui serverless functions.
+Untuk pengujian cepat via terminal:
 
+```bash
+# Test AI dengan bahan spesifik
+curl -X POST http://localhost:5001/api/recommend \
+  -H "Content-Type: application/json" \
+  -d '{"ingredients":"telur, tomat","servings":"2-3 porsi","difficulty":"Mudah","maxTime":"20 menit","dietary":"Umum"}'
+
+# Test off-topic
+curl -X POST http://localhost:5001/api/recommend \
+  -H "Content-Type: application/json" \
+  -d '{"ingredients":"komputer, laptop, hp"}'
+```
+
+## Deployment ke Vercel
+
+1. Hubungkan repository ke Vercel.
+2. Tambahkan Environment Variable: `GEMINI_API_KEY` (dan opsional `GEMINI_MODEL`, `FRONTEND_URL`).
+3. `vercel.json` sudah mengatur build frontend (`frontend/dist`) dan meneruskan `/api/*` ke serverless function di `api/index.js`.
+
+Catatan: pada Vercel, SQLite memakai `/tmp` yang bersifat sementara dan akan di-seed ulang saat cold start. Untuk data persisten jangka panjang, gunakan database eksternal.
+
+## Batasan & Guardrail AI
+
+- AI **hanya** boleh memakai bahan yang diinput pengguna di `bahanUtama`.
+- Bahan tambahan (`bahanTambahan`) dibatasi hanya: air, garam, gula, minyak goreng, merica, lada, kaldu bubuk/kaldu.
+- Input non-makanan, gibberish, atau off-topic akan ditolak dengan `reason: off_topic` dan pesan sopan.
+- Jika respons AI berisi bahan asing, filter server-side akan menghapusnya sebelum dikirim ke frontend.
+- Jika Gemini gagal (timeout, rate limit, model tidak tersedia, dsb.), sistem otomatis beralih ke fallback lokal yang juga mematuhi constraint bahan.
+
+## Dokumentasi Tambahan
+
+- [`backend/README.md`](backend/README.md) - detail API, environment, dan database.
+- [`frontend/README.md`](frontend/README.md) - halaman, konfigurasi API, dan pengujian.
+
+## Tim Pengembang
+
+| Peran             | Nama                          |
+| ----------------- | ----------------------------- |
+| Project Manager   | Ahmad Rouf Fachrul Rozi       |
+| UI/UX Designer    | Rafi'i Arif Nugroho           |
+| Frontend Developer| Azizah Aulia R Hamid          |
+| Backend Developer | March Dillo Kemal Hakim       |
+| AI/API Developer  | Bilkis Aqilatusshakila        |
+| Tester & Deployment | Deni Lestari                |

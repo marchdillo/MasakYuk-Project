@@ -68,6 +68,13 @@ const POPULAR_INGREDIENTS = [
   'Nasi Dingin', 'Sosis', 'Ikan Gurame', 'Bayam', 'Kentang'
 ];
 
+// DAFTAR KATA TERLARANG (Bukan bahan makanan)
+const BANNED_WORDS = [
+  'motor', 'mobil', 'sepeda', 'laptop', 'hp', 'handphone', 
+  'buku', 'baju', 'sepatu', 'kucing', 'anjing', 'batu', 
+  'kayu', 'besi', 'plastik', 'sampah', 'obat', 'sabun'
+];
+
 export default function AiPage({ 
   onSelectRecipe, 
   onSaveCustomRecipe,
@@ -102,8 +109,21 @@ export default function AiPage({
   const addIngredient = (item) => {
     const trimmed = item.trim();
     if (!trimmed) return;
-    if (!ingredients.some(i => i.toLowerCase() === trimmed.toLowerCase())) {
+
+    const lowerInput = trimmed.toLowerCase();
+
+    // 1. Cek apakah ada kata terlarang di dalam inputan
+    const isBanned = BANNED_WORDS.some(word => lowerInput.includes(word));
+    if (isBanned) {
+      setErrorNotice('Maaf, masukkan bahan makanan atau minuman yang valid (bukan benda/barang lain).');
+      setCustomInput('');
+      return; 
+    }
+
+    // 2. Jika valid, tambahkan ke daftar bahan
+    if (!ingredients.some(i => i.toLowerCase() === lowerInput)) {
       setIngredients([...ingredients, trimmed]);
+      setErrorNotice(null); // Hapus pesan error jika berhasil
     }
     setCustomInput('');
   };
@@ -117,6 +137,16 @@ export default function AiPage({
       setErrorNotice('Silakan tambahkan minimal 1 bahan kulkas terlebih dahulu.');
       return;
     }
+
+    // ---> PERBAIKAN: Cek inputan yang masih tertinggal di kotak ketik <---
+    const combinedInput = (ingredients.join(' ') + ' ' + customInput).toLowerCase();
+    const hasBannedWord = BANNED_WORDS.some(word => combinedInput.includes(word));
+
+    if (hasBannedWord) {
+      setErrorNotice('Maaf, terdeteksi kata yang tidak valid (bukan bahan makanan). Silakan hapus kata tersebut atau klik tombol X.');
+      return; // Hentikan proses, jangan kirim ke AI
+    }
+    // --------------------------------------------------------------------
 
     setIsLoading(true);
     setErrorNotice(null);
@@ -589,4 +619,3 @@ export default function AiPage({
     </div>
   );
 }
-

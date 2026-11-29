@@ -227,3 +227,23 @@ Catatan: pada Vercel, SQLite memakai `/tmp` yang bersifat sementara dan akan di-
 | Backend Developer | March Dillo Kemal Hakim       |
 | AI/API Developer  | Bilkis Aqilatusshakila        |
 | Tester & Deployment | Deni Lestari                |
+<br/>
+#Dokumentasi Hasil pengujian menggunakan vites:
+<br/>
+<img width="1920" height="1200" alt="image" src="https://github.com/user-attachments/assets/46a02365-d66b-4afa-b055-a8275bdd3d24" />
+<br/>
+<br/>
+npm run test:run
+<br/>
+<img width="1920" height="1200" alt="image" src="https://github.com/user-attachments/assets/29e6753c-a762-4cf5-8c9f-ea806e5e88c8" />
+<br/>
+Hasil tes : ke-22 tes dari 3 file yang berbeda LULUS SEMUA, dan tidak ada satu pun yang error (merah).
+<br/>
+npm run test:coverage
+<br/>
+<img width="1920" height="1200" alt="image" src="https://github.com/user-attachments/assets/aabc4764-60c2-4987-980d-77f83787cfab" />
+<br/>
+<img width="1920" height="1200" alt="image" src="https://github.com/user-attachments/assets/2b7d253b-0e00-4637-8e4a-26a3feef9d1d" />
+
+
+
